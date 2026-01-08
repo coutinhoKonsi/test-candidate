@@ -1,0 +1,2 @@
+Este projeto propositalmente nao possui testes.
+Uma tarefa bonus para o candidato e criar testes unitarios para o repositorio e para o gerenciamento de estado.
