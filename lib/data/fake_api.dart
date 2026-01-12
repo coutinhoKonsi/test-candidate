@@ -1,9 +1,11 @@
 import 'dart:math';
-import '../models/customer.dart';
+import '../domain/entities/customer.dart';
 
 class FakeApi {
   final _rng = Random();
 
+  /// Nao existe try catch nem logs
+  /// rever delay
   Future<void> delay([int ms = 450]) async =>
       Future.delayed(Duration(milliseconds: ms));
 

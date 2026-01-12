@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../data/customer_repository.dart';
-import '../models/customer.dart';
+import '../domain/entities/customer.dart';
+import '../domain/repositories/customer_repository.dart';
 
 /// Controller propositalmente mal feito:
 /// - mistura estado de UI, regras, validação, timers, cache local
@@ -53,27 +53,23 @@ class CustomersController {
     setState(() {});
 
     try {
-      // bug/cheiro: cache por tempo, mas a tela também filtra localmente depois
+      await repo.loadInitialData();
+
+      // Melhorar estrutura de cache dado que tem outros locais que tb atualiza essa cache
       final now = DateTime.now();
-      final canUseCache =
-          lastFetchTime != null && now.difference(lastFetchTime!).inSeconds < 10;
+      final canUseCache = lastFetchTime != null &&
+          now.difference(lastFetchTime!).inSeconds < 10;
 
       if (canUseCache && lastFetched.isNotEmpty) {
         customers = lastFetched;
       } else {
-        customers = await repo.list(query: search, onlyActive: onlyActive);
+        customers =
+            await repo.getCustomerList(query: search, onlyActive: onlyActive);
         lastFetched = customers;
         lastFetchTime = now;
       }
-
-      // filtro duplicado (já filtra no repo)
-      if (onlyActive) {
-        customers = customers.where((c) => c.isActive).toList();
-      }
-
-      // ordenação duplicada
-      customers.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    } catch (e) {
+    } catch (e, trace) {
+      _handleException(e: e, trace: trace);
       hasError = true;
       lastError = e.toString();
     } finally {
@@ -86,8 +82,9 @@ class CustomersController {
     isLoading = true;
     setState(() {});
     try {
-      selectedCustomer = await repo.getById(id);
-    } catch (e) {
+      selectedCustomer = await repo.getCustomerById(id: id);
+    } catch (e, trace) {
+      _handleException(e: e, trace: trace);
       hasError = true;
       lastError = e.toString();
     } finally {
@@ -132,22 +129,28 @@ class CustomersController {
       }
 
       if (isEdit) {
-        final updated = await repo.update(draft);
-        // atualização manual “meio bugada”
+        final updated = await repo.update(customer: draft);
+        // Daria para atualizar direto na lista provavelmente dado que temos o customer e o id ja
         final idx = customers.indexWhere((c) => c.id == updated.id);
-        if (idx >= 0) customers[idx] = updated;
+        if (idx >= 0) {
+          customers[idx] = updated;
+        }
         selectedCustomer = updated;
       } else {
-        final created = await repo.create(draft);
+        final created = await repo.create(customer: draft);
         customers.insert(0, created);
         selectedCustomer = created;
       }
 
-      // invalida cache sem critério
+      // Invalidar cache por tempo (talvez seja uma boa regra de negocio)
+      //final currentDate = DateTime.now();
+      // nao me recordo do operador agora, mas seria legal validar se comparado aos 5 min deveria atualizar
+
       lastFetched = customers;
       lastFetchTime = DateTime.now();
       return true;
-    } catch (e) {
+    } catch (e, trace) {
+      _handleException(e: e, trace: trace);
       hasError = true;
       lastError = e.toString();
       return false;
@@ -165,11 +168,12 @@ class CustomersController {
     setState(() {});
 
     try {
-      await repo.delete(c.id);
+      await repo.delete(id: c.id);
       customers.removeWhere((x) => x.id == c.id);
       selectedCustomer = null;
       return true;
-    } catch (e) {
+    } catch (e, trace) {
+      _handleException(e: e, trace: trace);
       hasError = true;
       lastError = e.toString();
       return false;
@@ -179,11 +183,14 @@ class CustomersController {
     }
   }
 
-  // piora proposital: muda config e recarrega tudo no mesmo método
-  Future<void> toggleOnlyActive(bool v, StateSetter setState) async {
-    onlyActive = v;
+  Future<void> toggleOnlyActive({
+    required bool isActive,
+    required StateSetter setState,
+  }) async {
+    // ajustar retorno para lista completa
+    onlyActive = isActive;
+    customers = customers.where((value) => value.isActive).toList();
     setState(() {});
-    await load(setState);
   }
 
   void clearError(StateSetter setState) {
@@ -194,4 +201,8 @@ class CustomersController {
 
   SnackBar snack(String msg) => SnackBar(content: Text(msg));
   SnackBar snackError(String msg) => SnackBar(content: Text('Erro: $msg'));
+
+  _handleException({required Object e, required StackTrace trace}) {
+    debugPrint('[CustomerController]: $e $trace');
+  }
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../controllers/customers_controller.dart';
-import '../models/customer.dart';
+import '../domain/entities/customer.dart';
 import '../widgets/loading_overlay.dart';
 
 class CustomerFormScreen extends StatefulWidget {

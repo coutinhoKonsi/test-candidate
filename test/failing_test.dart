@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:candidate_crud_refactor/controllers/customers_controller.dart';
-import 'package:candidate_crud_refactor/data/customer_repository.dart';
+import 'package:candidate_crud_refactor/data/customer_repository_impl.dart';
 import 'package:candidate_crud_refactor/data/fake_api.dart';
-import 'package:candidate_crud_refactor/models/customer.dart';
+import 'package:candidate_crud_refactor/domain/entities/customer.dart';
 
 class _NoopApi extends FakeApi {
   @override
