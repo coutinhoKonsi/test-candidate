@@ -1,10 +1,19 @@
+import 'package:candidate_crud_refactor/models/customer_ui.dart';
+import 'package:candidate_crud_refactor/screens/components/snack_mixin.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../controllers/customers_controller.dart';
 import '../models/customer.dart';
 import '../widgets/loading_overlay.dart';
 
 class CustomerFormScreen extends StatefulWidget {
   const CustomerFormScreen({super.key, required this.controller, this.editCustomer});
+
+  static MaterialPageRoute<T> route<T>(CustomerUI customer) => MaterialPageRoute<T>(builder: (context) {    
+    return CustomerFormScreen(
+      controller: context.read<CustomersController>(),
+    );
+  });
 
   final CustomersController controller;
   final Customer? editCustomer;
@@ -13,7 +22,7 @@ class CustomerFormScreen extends StatefulWidget {
   State<CustomerFormScreen> createState() => _CustomerFormScreenState();
 }
 
-class _CustomerFormScreenState extends State<CustomerFormScreen> {
+class _CustomerFormScreenState extends State<CustomerFormScreen> with SnackMixin {
   CustomersController get c => widget.controller;
 
   late final TextEditingController name;
@@ -49,7 +58,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
     final phoneErr = c.validatePhone(phone.text);
 
     if (nameErr != null || emailErr != null || phoneErr != null) {
-      ScaffoldMessenger.of(context).showSnackBar(c.snackError('Corrija os campos'));
+      ScaffoldMessenger.of(context).showSnackBar(snackError('Corrija os campos'));
       return;
     }
 
@@ -69,7 +78,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
     if (ok) {
       Navigator.of(context).pop(true);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(c.snackError(c.lastError));
+      ScaffoldMessenger.of(context).showSnackBar(snackError(c.lastError));
     }
   }
 

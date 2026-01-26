@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:candidate_crud_refactor/usecases/load_costumers_use_case.dart';
 import 'package:flutter/material.dart';
 import '../data/customer_repository.dart';
 import '../models/customer.dart';
@@ -9,9 +10,11 @@ import '../models/customer.dart';
 /// - side effects escondidos
 /// - métodos grandes
 class CustomersController {
-  CustomersController(this.repo);
+  CustomersController(CustomerRepository repo, {required this.loadCustomers})
+      : repo = repo;
 
   final CustomerRepository repo;
+  final LoadCustomersUseCase loadCustomers;
 
   // "UI state"
   bool isLoading = false;
@@ -43,7 +46,6 @@ class CustomersController {
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       await load(setState);
     });
-    setState(() {}); // anti-pattern intencional
   }
 
   Future<void> load(StateSetter setState) async {
@@ -53,26 +55,11 @@ class CustomersController {
     setState(() {});
 
     try {
-      // bug/cheiro: cache por tempo, mas a tela também filtra localmente depois
-      final now = DateTime.now();
-      final canUseCache =
-          lastFetchTime != null && now.difference(lastFetchTime!).inSeconds < 10;
-
-      if (canUseCache && lastFetched.isNotEmpty) {
-        customers = lastFetched;
-      } else {
-        customers = await repo.list(query: search, onlyActive: onlyActive);
-        lastFetched = customers;
-        lastFetchTime = now;
-      }
-
-      // filtro duplicado (já filtra no repo)
-      if (onlyActive) {
-        customers = customers.where((c) => c.isActive).toList();
-      }
-
-      // ordenação duplicada
-      customers.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      // FIXME: Verify cache
+      customers = await loadCustomers(
+        onlyActive: onlyActive,
+        searchQuery: search,
+      );
     } catch (e) {
       hasError = true;
       lastError = e.toString();
@@ -82,39 +69,7 @@ class CustomersController {
     }
   }
 
-  Future<void> selectCustomer(String id, StateSetter setState) async {
-    isLoading = true;
-    setState(() {});
-    try {
-      selectedCustomer = await repo.getById(id);
-    } catch (e) {
-      hasError = true;
-      lastError = e.toString();
-    } finally {
-      isLoading = false;
-      setState(() {});
-    }
-  }
-
-  // validação duplicada e frágil
-  String? validateName(String v) {
-    if (v.trim().isEmpty) return 'Nome é obrigatório';
-    if (v.trim().length < 3) return 'Nome muito curto';
-    return null;
-  }
-
-  String? validateEmail(String v) {
-    if (!v.contains('@')) return 'Email inválido';
-    if (v.trim().length < 6) return 'Email inválido';
-    return null;
-  }
-
-  String? validatePhone(String v) {
-    final onlyDigits = v.replaceAll(RegExp(r'[^0-9]'), '');
-    if (onlyDigits.length < 10) return 'Telefone inválido';
-    return null;
-  }
-
+  //TODO: Move to another controller
   Future<bool> saveCustomer({
     required bool isEdit,
     required Customer draft,
@@ -157,28 +112,6 @@ class CustomersController {
     }
   }
 
-  Future<bool> deleteSelected(StateSetter setState) async {
-    final c = selectedCustomer;
-    if (c == null) return false;
-
-    isSaving = true;
-    setState(() {});
-
-    try {
-      await repo.delete(c.id);
-      customers.removeWhere((x) => x.id == c.id);
-      selectedCustomer = null;
-      return true;
-    } catch (e) {
-      hasError = true;
-      lastError = e.toString();
-      return false;
-    } finally {
-      isSaving = false;
-      setState(() {});
-    }
-  }
-
   // piora proposital: muda config e recarrega tudo no mesmo método
   Future<void> toggleOnlyActive(bool v, StateSetter setState) async {
     onlyActive = v;
@@ -192,6 +125,23 @@ class CustomersController {
     setState(() {});
   }
 
-  SnackBar snack(String msg) => SnackBar(content: Text(msg));
-  SnackBar snackError(String msg) => SnackBar(content: Text('Erro: $msg'));
+    // validação duplicada e frágil
+  String? validateName(String v) {
+    if (v.trim().isEmpty) return 'Nome é obrigatório';
+    if (v.trim().length < 3) return 'Nome muito curto';
+    return null;
+  }
+
+  String? validateEmail(String v) {
+    if (!v.contains('@')) return 'Email inválido';
+    if (v.trim().length < 6) return 'Email inválido';
+    return null;
+  }
+
+  String? validatePhone(String v) {
+    final onlyDigits = v.replaceAll(RegExp(r'[^0-9]'), '');
+    if (onlyDigits.length < 10) return 'Telefone inválido';
+    return null;
+  }
+
 }

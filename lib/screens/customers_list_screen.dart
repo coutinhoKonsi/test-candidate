@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../controllers/customers_controller.dart';
 import '../widgets/loading_overlay.dart';
-import 'customer_detail_screen.dart';
+import 'details/customer_detail_screen.dart';
 import 'customer_form_screen.dart';
 import 'settings_screen.dart';
 
@@ -39,8 +39,8 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
           actions: [
             IconButton(
               onPressed: () async {
-                await Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+                await Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SettingsScreen()));
                 // smell: recarrega sempre
                 c.load(setState);
               },
@@ -51,7 +51,8 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
         floatingActionButton: FloatingActionButton(
           onPressed: () async {
             final ok = await Navigator.of(context).push<bool>(
-              MaterialPageRoute(builder: (_) => CustomerFormScreen(controller: c)),
+              MaterialPageRoute(
+                  builder: (_) => CustomerFormScreen(controller: c)),
             );
             if (ok == true && mounted) {
               // smell: recarrega mesmo que já atualizou lista
@@ -103,18 +104,19 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (_, i) {
                     final item = c.customers[i];
+
                     return ListTile(
+                      key: ValueKey(item.id),
                       title: Text(item.name),
                       subtitle: Text('${item.email}\n${item.phone}'),
                       isThreeLine: true,
-                      trailing: Icon(item.isActive ? Icons.verified : Icons.block),
+                      trailing:
+                          Icon(item.isActive ? Icons.verified : Icons.block),
                       onTap: () async {
                         final ok = await Navigator.of(context).push<bool>(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                CustomerDetailScreen(controller: c, id: item.id),
-                          ),
+                          CustomerDetailScreen.route(id: item.id),
                         );
+
                         if (ok == true && mounted) {
                           // smell: recarrega de novo
                           c.load(setState);

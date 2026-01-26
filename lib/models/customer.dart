@@ -1,3 +1,4 @@
+//FIXME: Separar entidade de UI/Dominio de entidade de Data
 class Customer {
   final String id;
   String name;

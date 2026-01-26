@@ -1,8 +1,14 @@
+import 'package:candidate_crud_refactor/models/customer_ui.dart';
 import 'package:uuid/uuid.dart';
 import '../models/customer.dart';
 import 'fake_api.dart';
 
-class CustomerRepository {
+abstract class CustomerRespositoryContract {
+  Future<CustomerUI> getById(String id);
+  Future<void> delete(String id);
+}
+
+class CustomerRepository implements CustomerRespositoryContract {
   final FakeApi api;
   final _uuid = const Uuid();
   final List<Customer> _db = [];
@@ -11,7 +17,10 @@ class CustomerRepository {
     _db.addAll(api.seedCustomers(_db));
   }
 
-  Future<List<Customer>> list({required String query, required bool onlyActive}) async {
+  Future<List<Customer>> list({
+    required String query,
+    required bool onlyActive,
+  }) async {
     await api.delay();
     api.maybeFail();
 
@@ -29,11 +38,12 @@ class CustomerRepository {
     return filtered.map((e) => e.copy()).toList();
   }
 
-  Future<Customer> getById(String id) async {
+  @override
+  Future<CustomerUI> getById(String id) async {
     await api.delay(300);
     api.maybeFail();
     final found = _db.firstWhere((c) => c.id == id);
-    return found.copy();
+    return CustomerUI.fromDataModel(found);
   }
 
   Future<Customer> create(Customer input) async {
@@ -68,6 +78,7 @@ class CustomerRepository {
     return _db[idx].copy();
   }
 
+  @override
   Future<void> delete(String id) async {
     await api.delay(350);
     api.maybeFail();

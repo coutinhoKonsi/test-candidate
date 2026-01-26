@@ -1,4 +1,6 @@
+import 'package:candidate_crud_refactor/usecases/load_costumers_use_case.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../controllers/customers_controller.dart';
 import '../data/customer_repository.dart';
 import '../data/fake_api.dart';
@@ -30,11 +32,20 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => loading = false);
 
     final repo = CustomerRepository(FakeApi());
-    final controller = CustomersController(repo);
+    final LoadCustomersUseCase loadCustomers = LoadCustomersUseCase(repo: repo);
+    final controller =
+        CustomersController(repo, loadCustomers: loadCustomers);
 
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => CustomersListScreen(controller: controller)),
+      MaterialPageRoute(
+        builder: (_) {
+          return MultiProvider(providers: [
+            Provider<CustomersController>.value(value: controller),
+            Provider<CustomerRespositoryContract>.value(value: repo)
+          ], child: CustomersListScreen(controller: controller));
+        },
+      ),
     );
   }
 
@@ -46,15 +57,22 @@ class _LoginScreenState extends State<LoginScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            TextField(controller: email, decoration: const InputDecoration(labelText: 'Email')),
+            TextField(
+                controller: email,
+                decoration: const InputDecoration(labelText: 'Email')),
             const SizedBox(height: 12),
-            TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Senha')),
+            TextField(
+                controller: pass,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Senha')),
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: loading ? null : doLogin,
-                child: loading ? const CircularProgressIndicator() : const Text('Entrar'),
+                child: loading
+                    ? const CircularProgressIndicator()
+                    : const Text('Entrar'),
               ),
             ),
             const SizedBox(height: 12),
