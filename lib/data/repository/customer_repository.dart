@@ -1,8 +1,11 @@
+import 'package:candidate_crud_refactor/domain/repository/i_customer_repository.dart';
 import 'package:uuid/uuid.dart';
-import '../models/customer.dart';
-import 'fake_api.dart';
+import '../../domain/models/customer.dart';
+import '../service/fake_api.dart';
 
-class CustomerRepository {
+
+
+class CustomerRepository implements ICustomerRepository {
   final FakeApi api;
   final _uuid = const Uuid();
   final List<Customer> _db = [];
@@ -16,12 +19,12 @@ class CustomerRepository {
     api.maybeFail();
 
     final q = query.trim().toLowerCase();
-    final filtered = _db.where((c) {
+    final filtered = _db.where((customer) {
       final matchesQ = q.isEmpty ||
-          c.name.toLowerCase().contains(q) ||
-          c.email.toLowerCase().contains(q) ||
-          c.phone.toLowerCase().contains(q);
-      final matchesActive = !onlyActive || c.isActive;
+          customer.name.toLowerCase().contains(q) ||
+          customer.email.toLowerCase().contains(q) ||
+          customer.phone.toLowerCase().contains(q);
+      final matchesActive = !onlyActive || customer.isActive;
       return matchesQ && matchesActive;
     }).toList();
 
@@ -32,7 +35,7 @@ class CustomerRepository {
   Future<Customer> getById(String id) async {
     await api.delay(300);
     api.maybeFail();
-    final found = _db.firstWhere((c) => c.id == id);
+    final found = _db.firstWhere((customer) => customer.id == id);
     return found.copy();
   }
 
@@ -56,7 +59,7 @@ class CustomerRepository {
     await api.delay();
     api.maybeFail();
 
-    final idx = _db.indexWhere((c) => c.id == input.id);
+    final idx = _db.indexWhere((customer) => customer.id == input.id);
     if (idx < 0) throw Exception('Cliente não encontrado.');
 
     _db[idx]
@@ -71,6 +74,6 @@ class CustomerRepository {
   Future<void> delete(String id) async {
     await api.delay(350);
     api.maybeFail();
-    _db.removeWhere((c) => c.id == id);
+    _db.removeWhere((customer) => customer.id == id);
   }
 }

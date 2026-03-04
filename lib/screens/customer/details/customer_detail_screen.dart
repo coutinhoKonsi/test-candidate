@@ -1,11 +1,14 @@
+import 'package:candidate_crud_refactor/core/router/routes.dart';
+import 'package:candidate_crud_refactor/screens/customer/details/customer_detail_controller.dart';
 import 'package:flutter/material.dart';
-import '../controllers/customers_controller.dart';
-import '../widgets/loading_overlay.dart';
-import 'customer_form_screen.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../widgets/loading_overlay.dart';
 
 class CustomerDetailScreen extends StatefulWidget {
-  const CustomerDetailScreen({super.key, required this.controller, required this.id});
-  final CustomersController controller;
+  const CustomerDetailScreen(
+      {super.key, required this.controller, required this.id});
+  final CustomerDetailController controller;
   final String id;
 
   @override
@@ -13,20 +16,21 @@ class CustomerDetailScreen extends StatefulWidget {
 }
 
 class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
-  CustomersController get c => widget.controller;
+  CustomerDetailController get controller => widget.controller;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => c.selectCustomer(widget.id, setState));
+    WidgetsBinding.instance.addPostFrameCallback(
+        (_) => controller.selectCustomer(widget.id, setState));
   }
 
   @override
   Widget build(BuildContext context) {
-    final customer = c.selectedCustomer;
+    final customer = controller.selectedCustomer;
 
     return LoadingOverlay(
-      visible: c.isLoading || c.isSaving,
+      visible: controller.isLoading || controller.isSaving,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Detalhe do cliente'),
@@ -35,19 +39,15 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               onPressed: customer == null
                   ? null
                   : () async {
-                      final ok = await Navigator.of(context).push<bool>(
-                        MaterialPageRoute(
-                          builder: (_) => CustomerFormScreen(
-                            controller: c,
-                            editCustomer: customer,
-                          ),
-                        ),
+                      final ok = context.pushNamed<bool>(
+                        RouteNames.customerForm,
+                        extra: customer,
                       );
                       if (ok == true) {
                         if (!mounted) return;
                         setState(() {}); // smell: força rebuild
                         ScaffoldMessenger.of(context)
-                            .showSnackBar(c.snack('Atualizado!'));
+                            .showSnackBar(controller.snack('Atualizado!'));
                       }
                     },
               icon: const Icon(Icons.edit),
@@ -60,14 +60,15 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                         context: context,
                         builder: (_) => AlertDialog(
                           title: const Text('Excluir'),
-                          content: const Text('Tem certeza que deseja excluir este cliente?'),
+                          content: const Text(
+                              'Tem certeza que deseja excluir este cliente?'),
                           actions: [
                             TextButton(
-                              onPressed: () => Navigator.pop(context, false),
+                              onPressed: () => context.pop(false),
                               child: const Text('Cancelar'),
                             ),
                             ElevatedButton(
-                              onPressed: () => Navigator.pop(context, true),
+                              onPressed: () => context.pop(true),
                               child: const Text('Excluir'),
                             ),
                           ],
@@ -75,14 +76,14 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                       );
                       if (confirm != true) return;
 
-                      final ok = await c.deleteSelected(setState);
+                      final ok = await controller.deleteSelected(setState);
                       if (!mounted) return;
 
                       if (ok) {
-                        Navigator.of(context).pop(true);
+                        context.pop(true);
                       } else {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(c.snackError(c.lastError));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            controller.snackError(controller.lastError));
                       }
                     },
               icon: const Icon(Icons.delete),
@@ -98,13 +99,14 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                     const Text('Nenhum cliente carregado.'),
                     const SizedBox(height: 12),
                     ElevatedButton(
-                      onPressed: () => c.selectCustomer(widget.id, setState),
+                      onPressed: () =>
+                          controller.selectCustomer(widget.id, setState),
                       child: const Text('Recarregar'),
                     ),
-                    if (c.hasError)
+                    if (controller.hasError)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: Text(c.lastError),
+                        child: Text(controller.lastError),
                       ),
                   ],
                 )
@@ -113,7 +115,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   children: [
                     Text(
                       customer.name,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                          fontSize: 22, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Text('Email: ${customer.email}'),
@@ -123,7 +126,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                     const SizedBox(height: 8),
                     Text('Criado em: ${customer.createdAt}'),
                     const SizedBox(height: 16),
-                    if (c.hasError) Text('Erro: ${c.lastError}'),
+                    if (controller.hasError)
+                      Text('Erro: ${controller.lastError}'),
                   ],
                 ),
         ),

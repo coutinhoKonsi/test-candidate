@@ -1,12 +1,15 @@
+import 'package:candidate_crud_refactor/screens/customer/form/customer_form_controller.dart';
 import 'package:flutter/material.dart';
-import '../controllers/customers_controller.dart';
-import '../models/customer.dart';
-import '../widgets/loading_overlay.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../domain/models/customer.dart';
+import '../../../widgets/loading_overlay.dart';
 
 class CustomerFormScreen extends StatefulWidget {
-  const CustomerFormScreen({super.key, required this.controller, this.editCustomer});
+  const CustomerFormScreen(
+      {super.key, required this.controller, this.editCustomer});
 
-  final CustomersController controller;
+  final CustomerFormController controller;
   final Customer? editCustomer;
 
   @override
@@ -14,7 +17,7 @@ class CustomerFormScreen extends StatefulWidget {
 }
 
 class _CustomerFormScreenState extends State<CustomerFormScreen> {
-  CustomersController get c => widget.controller;
+  CustomerFormController get controller => widget.controller;
 
   late final TextEditingController name;
   late final TextEditingController email;
@@ -44,12 +47,13 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
   Future<void> save() async {
     setState(() => autoValidate = true);
 
-    final nameErr = c.validateName(name.text);
-    final emailErr = c.validateEmail(email.text);
-    final phoneErr = c.validatePhone(phone.text);
+    final nameErr = controller.validateName(name.text);
+    final emailErr = controller.validateEmail(email.text);
+    final phoneErr = controller.validatePhone(phone.text);
 
     if (nameErr != null || emailErr != null || phoneErr != null) {
-      ScaffoldMessenger.of(context).showSnackBar(c.snackError('Corrija os campos'));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(controller.snackError('Corrija os campos'));
       return;
     }
 
@@ -63,13 +67,15 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
       createdAt: widget.editCustomer?.createdAt ?? DateTime.now(),
     );
 
-    final ok = await c.saveCustomer(isEdit: isEdit, draft: draft, setState: setState);
+    final ok = await controller.saveCustomer(
+        isEdit: isEdit, draft: draft, setState: setState);
     if (!mounted) return;
 
     if (ok) {
-      Navigator.of(context).pop(true);
+      context.pop(true);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(c.snackError(c.lastError));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(controller.snackError(controller.lastError));
     }
   }
 
@@ -80,7 +86,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
     final isEdit = widget.editCustomer != null;
 
     return LoadingOverlay(
-      visible: c.isSaving,
+      visible: controller.isSaving,
       child: Scaffold(
         appBar: AppBar(title: Text(isEdit ? 'Editar cliente' : 'Novo cliente')),
         body: Padding(
@@ -91,16 +97,17 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                 controller: name,
                 decoration: InputDecoration(
                   labelText: 'Nome',
-                  errorText: showErr(c.validateName(name.text)),
+                  errorText: showErr(controller.validateName(name.text)),
                 ),
-                onChanged: (_) => setState(() {}), // smell: rebuild a cada tecla
+                onChanged: (_) =>
+                    setState(() {}), // smell: rebuild a cada tecla
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: email,
                 decoration: InputDecoration(
                   labelText: 'Email',
-                  errorText: showErr(c.validateEmail(email.text)),
+                  errorText: showErr(controller.validateEmail(email.text)),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -109,7 +116,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                 controller: phone,
                 decoration: InputDecoration(
                   labelText: 'Telefone',
-                  errorText: showErr(c.validatePhone(phone.text)),
+                  errorText: showErr(controller.validatePhone(phone.text)),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -127,10 +134,10 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                   child: Text(isEdit ? 'Salvar alterações' : 'Criar cliente'),
                 ),
               ),
-              if (c.hasError)
+              if (controller.hasError)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: Text('Erro: ${c.lastError}'),
+                  child: Text('Erro: ${controller.lastError}'),
                 ),
             ],
           ),

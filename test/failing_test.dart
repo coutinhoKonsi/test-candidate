@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:candidate_crud_refactor/controllers/customers_controller.dart';
-import 'package:candidate_crud_refactor/data/customer_repository.dart';
-import 'package:candidate_crud_refactor/data/fake_api.dart';
-import 'package:candidate_crud_refactor/models/customer.dart';
+import 'package:candidate_crud_refactor/data/repository/customer_repository.dart';
+import 'package:candidate_crud_refactor/data/service/fake_api.dart';
+import 'package:candidate_crud_refactor/domain/models/customer.dart';
 
 class _NoopApi extends FakeApi {
   @override
@@ -27,10 +27,10 @@ class _TestRepo extends CustomerRepository {
     final q = query.trim().toLowerCase();
     final filtered = data.where((c) {
       final matchesQ = q.isEmpty ||
-          c.name.toLowerCase().contains(q) ||
-          c.email.toLowerCase().contains(q) ||
-          c.phone.toLowerCase().contains(q);
-      final matchesActive = !onlyActive || c.isActive;
+          controller.name.toLowerCase().contains(q) ||
+          controller.email.toLowerCase().contains(q) ||
+          controller.phone.toLowerCase().contains(q);
+      final matchesActive = !onlyActive || controller.isActive;
       return matchesQ && matchesActive;
     }).toList();
     return filtered.map((e) => e.copy()).toList();
@@ -64,11 +64,11 @@ void main() {
 
     controller.search = 'ana';
     await controller.load((fn) => fn());
-    final firstIds = controller.customers.map((c) => c.id).toList();
+    final firstIds = controller.customers.map((c) => controller.id).toList();
 
     controller.search = 'bob';
     await controller.load((fn) => fn());
-    final secondIds = controller.customers.map((c) => c.id).toList();
+    final secondIds = controller.customers.map((c) => controller.id).toList();
 
     expect(repo.listCalls, 2);
     expect(secondIds, isNot(equals(firstIds)));
@@ -76,7 +76,7 @@ void main() {
 
   test('validateEmail should reject emails with spaces', () {
     final controller = CustomersController(_TestRepo([]));
-    expect(controller.validateEmail('a@b c.com'), isNotNull);
+    expect(controller.validateEmail('a@b controller.com'), isNotNull);
   });
 
   test('validatePhone should reject numbers longer than 11 digits', () {

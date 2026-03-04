@@ -1,48 +1,48 @@
+import 'package:candidate_crud_refactor/core/router/routes.dart';
+import 'package:candidate_crud_refactor/screens/customer/list/customer_list_controller.dart';
 import 'package:flutter/material.dart';
-import '../controllers/customers_controller.dart';
-import '../widgets/loading_overlay.dart';
-import 'customer_detail_screen.dart';
-import 'customer_form_screen.dart';
-import 'settings_screen.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../widgets/loading_overlay.dart';
 
 class CustomersListScreen extends StatefulWidget {
   const CustomersListScreen({super.key, required this.controller});
-  final CustomersController controller;
+  final CustomerListController controller;
 
   @override
   State<CustomersListScreen> createState() => _CustomersListScreenState();
 }
 
 class _CustomersListScreenState extends State<CustomersListScreen> {
-  CustomersController get c => widget.controller;
+  CustomerListController get controller => widget.controller;
 
   @override
   void initState() {
     super.initState();
     // smell: carregar no init e depender de setState do widget
-    WidgetsBinding.instance.addPostFrameCallback((_) => c.load(setState));
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => controller.load(setState));
   }
 
   @override
   void dispose() {
-    c.dispose();
+    controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return LoadingOverlay(
-      visible: c.isLoading,
+      visible: controller.isLoading,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Clientes'),
           actions: [
             IconButton(
               onPressed: () async {
-                await Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+                await context.pushNamed(RouteNames.settings);
                 // smell: recarrega sempre
-                c.load(setState);
+                controller.load(setState);
               },
               icon: const Icon(Icons.settings),
             ),
@@ -50,12 +50,10 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
         ),
         floatingActionButton: FloatingActionButton(
           onPressed: () async {
-            final ok = await Navigator.of(context).push<bool>(
-              MaterialPageRoute(builder: (_) => CustomerFormScreen(controller: c)),
-            );
+            final ok = await context.pushNamed<bool>(RouteNames.customerForm);
             if (ok == true && mounted) {
               // smell: recarrega mesmo que já atualizou lista
-              c.load(setState);
+              controller.load(setState);
             }
           },
           child: const Icon(Icons.add),
@@ -70,26 +68,26 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
                   hintText: 'Buscar por nome/email/telefone',
                   border: OutlineInputBorder(),
                 ),
-                onChanged: (v) => c.onSearchChanged(v, setState),
+                onChanged: (v) => controller.onSearchChanged(v, setState),
               ),
             ),
             SwitchListTile(
-              value: c.onlyActive,
-              onChanged: (v) => c.toggleOnlyActive(v, setState),
+              value: controller.onlyActive,
+              onChanged: (v) => controller.toggleOnlyActive(v, setState),
               title: const Text('Somente ativos'),
             ),
-            if (c.hasError)
+            if (controller.hasError)
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: MaterialBanner(
-                  content: Text(c.lastError),
+                  content: Text(controller.lastError),
                   actions: [
                     TextButton(
-                      onPressed: () => c.clearError(setState),
+                      onPressed: () => controller.clearError(setState),
                       child: const Text('Fechar'),
                     ),
                     TextButton(
-                      onPressed: () => c.load(setState),
+                      onPressed: () => controller.load(setState),
                       child: const Text('Tentar de novo'),
                     ),
                   ],
@@ -97,27 +95,26 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
               ),
             Expanded(
               child: RefreshIndicator(
-                onRefresh: () => c.load(setState),
+                onRefresh: () => controller.load(setState),
                 child: ListView.separated(
-                  itemCount: c.customers.length,
+                  itemCount: controller.customers.length,
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (_, i) {
-                    final item = c.customers[i];
+                    final item = controller.customers[i];
                     return ListTile(
                       title: Text(item.name),
                       subtitle: Text('${item.email}\n${item.phone}'),
                       isThreeLine: true,
-                      trailing: Icon(item.isActive ? Icons.verified : Icons.block),
+                      trailing:
+                          Icon(item.isActive ? Icons.verified : Icons.block),
                       onTap: () async {
-                        final ok = await Navigator.of(context).push<bool>(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                CustomerDetailScreen(controller: c, id: item.id),
-                          ),
+                        final ok = await context.pushNamed<bool>(
+                          RouteNames.customerDetails,
+                          extra: item.id,
                         );
                         if (ok == true && mounted) {
                           // smell: recarrega de novo
-                          c.load(setState);
+                          controller.load(setState);
                         }
                       },
                     );

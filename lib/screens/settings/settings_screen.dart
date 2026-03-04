@@ -14,7 +14,7 @@ class SettingsScreen extends StatelessWidget {
           children: [
             Text('Configurações fake (tela extra pro desafio).'),
             SizedBox(height: 12),
-            Text('Sugestões de melhoria: tema, feature flags, logout, etc.'),
+            Text('Sugestões de melhoria: tema, feature flags, logout, etcontroller.'),
           ],
         ),
       ),

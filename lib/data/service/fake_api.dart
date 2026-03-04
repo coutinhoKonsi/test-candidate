@@ -1,5 +1,5 @@
 import 'dart:math';
-import '../models/customer.dart';
+import '../../domain/models/customer.dart';
 
 class FakeApi {
   final _rng = Random();
