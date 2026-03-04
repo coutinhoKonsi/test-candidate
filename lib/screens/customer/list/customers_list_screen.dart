@@ -41,8 +41,8 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
             IconButton(
               onPressed: () async {
                 await context.pushNamed(RouteNames.settings);
-                // smell: recarrega sempre
-                controller.load(setState);
+                // // smell: recarrega sempre
+                // controller.load(setState);
               },
               icon: const Icon(Icons.settings),
             ),
@@ -52,8 +52,8 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
           onPressed: () async {
             final ok = await context.pushNamed<bool>(RouteNames.customerForm);
             if (ok == true && mounted) {
-              // smell: recarrega mesmo que já atualizou lista
-              controller.load(setState);
+              // // smell: recarrega mesmo que já atualizou lista
+              // controller.load(setState);
             }
           },
           child: const Icon(Icons.add),
@@ -97,10 +97,10 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
               child: RefreshIndicator(
                 onRefresh: () => controller.load(setState),
                 child: ListView.separated(
-                  itemCount: controller.customers.length,
+                  itemCount: controller.shownCustomers.length,
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (_, i) {
-                    final item = controller.customers[i];
+                    final item = controller.shownCustomers[i];
                     return ListTile(
                       title: Text(item.name),
                       subtitle: Text('${item.email}\n${item.phone}'),

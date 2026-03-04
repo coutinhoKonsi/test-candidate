@@ -6,17 +6,19 @@ import 'package:candidate_crud_refactor/domain/repository/i_customer_repository.
 import 'package:flutter/material.dart';
 
 class CustomerListController extends BaseController<Customer> {
-CustomerListController(this.repository);
-final ICustomerRepository repository;
-
+  CustomerListController(this.repository);
+  final ICustomerRepository repository;
 
   bool onlyActive = false;
   String search = '';
 
   List<Customer> customers = [];
   Customer? selectedCustomer;
+  get activeCustomers =>
+      customers.where((customer) => customer.isActive).toList();
+  get shownCustomers => onlyActive ? activeCustomers : customers;
 
-    // debounce tosco
+  // debounce tosco
   Timer? _debounce;
 
   void dispose() {
@@ -32,12 +34,10 @@ final ICustomerRepository repository;
     setState(() {}); // anti-pattern intencional
   }
 
-
   // piora proposital: muda config e recarrega tudo no mesmo método
   Future<void> toggleOnlyActive(bool v, StateSetter setState) async {
     onlyActive = v;
     setState(() {});
-    await load(setState);
   }
 
   void clearError(StateSetter setState) {
@@ -46,7 +46,7 @@ final ICustomerRepository repository;
     setState(() {});
   }
 
-    Future<void> load(StateSetter setState) async {
+  Future<void> load(StateSetter setState) async {
     isLoading = true;
     hasError = false;
     lastError = '';
@@ -54,25 +54,17 @@ final ICustomerRepository repository;
 
     try {
       // bug/cheiro: cache por tempo, mas a tela também filtra localmente depois
-      final now = DateTime.now();
-      final canUseCache =
-          lastFetchTime != null && now.difference(lastFetchTime!).inSeconds < 10;
+      // final now = DateTime.now();
+      // final canUseCache = lastFetchTime != null &&
+      //     now.difference(lastFetchTime!).inSeconds < 10;
 
-      if (canUseCache && lastFetched.isNotEmpty) {
-        customers = lastFetched;
-      } else {
-        customers = await repository.list(query: search, onlyActive: onlyActive);
-        lastFetched = customers;
-        lastFetchTime = now;
-      }
-
-      // filtro duplicado (já filtra no repo)
-      if (onlyActive) {
-        customers = customers.where((customer) => customer.isActive).toList();
-      }
-
-      // ordenação duplicada
-      customers.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      // if (canUseCache && lastFetched.isNotEmpty) {
+      //   customers = lastFetched;
+      // } else {
+      customers = await repository.list(query: search, onlyActive: onlyActive);
+      lastFetched = customers;
+      //   lastFetchTime = now;
+      // }
     } catch (e) {
       hasError = true;
       lastError = e.toString();

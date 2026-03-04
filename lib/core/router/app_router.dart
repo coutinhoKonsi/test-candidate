@@ -16,6 +16,12 @@ import '../../screens/settings/settings_screen.dart';
 class AppRouter {
   static final fakeApi = FakeApi();
   static final customerRepository = CustomerRepository(fakeApi);
+  static final customerListController =
+      CustomerListController(customerRepository);
+  static final customerDetailController =
+      CustomerDetailController(customerRepository);
+  static final customerFormController =
+      CustomerFormController(customerRepository);
 
   static final router = GoRouter(
     initialLocation: RoutePaths.splash,
@@ -32,21 +38,21 @@ class AppRouter {
         path: RoutePaths.customersList,
         name: RouteNames.customersList,
         builder: (context, state) => CustomersListScreen(
-          controller: CustomerListController(customerRepository),
+          controller: customerListController,
         ),
       ),
       GoRoute(
         path: RoutePaths.customerDetails,
         name: RouteNames.customerDetails,
         builder: (context, state) => CustomerDetailScreen(
-            controller: CustomerDetailController(customerRepository),
+            controller: customerDetailController,
             id: state.extra as String? ?? ''),
       ),
       GoRoute(
         path: RoutePaths.customerForm,
         name: RouteNames.customerForm,
         builder: (context, state) => CustomerFormScreen(
-          controller: CustomerFormController(customerRepository),
+          controller: customerFormController,
         ),
       ),
       GoRoute(
